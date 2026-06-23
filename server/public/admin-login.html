@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Login — HTTP Monitor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(ellipse at 60% 20%, #1a1040 0%, #080b12 65%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card {
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 22px;
+      padding: 2.8rem 2.4rem;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.03) inset;
+      animation: fadeUp .4s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .logo {
+      display: flex; align-items: center; gap: .7rem;
+      margin-bottom: 2.2rem;
+    }
+    .logo-icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, #6c63ff, #3ecfcf);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      box-shadow: 0 8px 24px rgba(108,99,255,0.35);
+    }
+    .logo-name { font-size: 1.05rem; font-weight: 700; color: #fff; }
+    .logo-sub  { font-size: .72rem; color: #666; }
+    h2 { font-size: 1.55rem; color: #fff; font-weight: 700; margin-bottom: .35rem; }
+    p.sub { color: #666; font-size: .875rem; margin-bottom: 2rem; line-height: 1.5; }
+    label {
+      display: block;
+      font-size: .72rem; font-weight: 600;
+      color: #888; letter-spacing: .06em; text-transform: uppercase;
+      margin-bottom: .4rem;
+    }
+    .input-wrap { position: relative; margin-bottom: 1.4rem; }
+    input[type="password"] {
+      width: 100%;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: .8rem 1rem .8rem 3rem;
+      color: #fff;
+      font-size: .95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s, background .2s;
+    }
+    input[type="password"]:focus { border-color: #6c63ff; background: rgba(108,99,255,0.06); }
+    .input-icon {
+      position: absolute; left: 1rem; top: 50%; transform: translateY(-50%);
+      font-size: 1rem; pointer-events: none;
+    }
+    button[type="submit"] {
+      width: 100%;
+      background: linear-gradient(135deg, #6c63ff 0%, #3ecfcf 100%);
+      border: none; border-radius: 12px;
+      padding: .875rem;
+      color: #fff; font-size: .95rem; font-weight: 600;
+      font-family: inherit; cursor: pointer;
+      transition: opacity .2s, transform .1s, box-shadow .2s;
+      box-shadow: 0 8px 24px rgba(108,99,255,0.35);
+    }
+    button[type="submit"]:hover  { opacity: .9; box-shadow: 0 12px 32px rgba(108,99,255,0.45); }
+    button[type="submit"]:active { transform: scale(.98); }
+    .error-box {
+      display: flex; align-items: center; gap: .5rem;
+      background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.25);
+      border-radius: 10px;
+      color: #f87171;
+      padding: .65rem 1rem;
+      font-size: .85rem;
+      margin-bottom: 1.2rem;
+      animation: shake .3s ease;
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-6px); }
+      75%      { transform: translateX(6px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <div class="logo-icon">🔍</div>
+      <div>
+        <div class="logo-name">HTTP Monitor</div>
+        <div class="logo-sub">Admin Panel</div>
+      </div>
+    </div>
+    <h2>Welcome back</h2>
+    <p class="sub">Enter the admin password to access the monitoring dashboard.</p>
+
+    <div id="error-box" class="error-box" style="display:none">
+      🔒 Incorrect password. Please try again.
+    </div>
+
+    <form method="POST" action="/admin/login" id="login-form">
+      <label for="password">Admin Password</label>
+      <div class="input-wrap">
+        <span class="input-icon">🔑</span>
+        <input type="password" id="password" name="password" autofocus placeholder="Enter password" required>
+      </div>
+      <button type="submit" id="submit-btn">Sign In →</button>
+    </form>
+  </div>
+
+  <script>
+    // Show error if redirected back with ?error=1
+    if (location.search.includes('error=1')) {
+      document.getElementById('error-box').style.display = 'flex';
+    }
+    // Loading state on submit
+    document.getElementById('login-form').addEventListener('submit', () => {
+      const btn = document.getElementById('submit-btn');
+      btn.textContent = 'Signing in...';
+      btn.disabled = true;
+    });
+  </script>
+</body>
+</html>

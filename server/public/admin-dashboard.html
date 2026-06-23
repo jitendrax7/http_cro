@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — HTTP Monitor Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #080b12;
+      --bg2:     #0d1117;
+      --bg3:     #13181f;
+      --border:  rgba(255,255,255,0.07);
+      --text:    #e2e8f0;
+      --muted:   #64748b;
+      --accent:  #6c63ff;
+      --accent2: #3ecfcf;
+      --green:   #22c55e;
+      --red:     #ef4444;
+      --yellow:  #f59e0b;
+    }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ─────────────────────────────── */
+    .sidebar {
+      width: 220px;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 1.5rem 1rem;
+      position: fixed; height: 100vh; top: 0; left: 0;
+      z-index: 100;
+    }
+    .sidebar-logo {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .4rem .6rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    .sidebar-logo .icon {
+      width: 34px; height: 34px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      box-shadow: 0 4px 12px rgba(108,99,255,0.3);
+    }
+    .sidebar-logo .name { font-weight: 700; font-size: .95rem; }
+    .sidebar-logo .ver  { font-size: .68rem; color: var(--muted); }
+    .nav-item {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .55rem .75rem; border-radius: 8px;
+      cursor: pointer; font-size: .875rem; color: var(--muted);
+      transition: all .15s; margin-bottom: .1rem; user-select: none;
+    }
+    .nav-item:hover  { background: rgba(255,255,255,0.05); color: var(--text); }
+    .nav-item.active { background: rgba(108,99,255,0.14); color: var(--accent); font-weight: 500; }
+    .nav-item .ico   { font-size: 1rem; width: 20px; text-align: center; }
+    .sidebar-bottom { margin-top: auto; border-top: 1px solid var(--border); padding-top: 1rem; }
+    .logout-btn {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .5rem .75rem; border-radius: 8px;
+      font-size: .85rem; color: var(--muted);
+      cursor: pointer; text-decoration: none; transition: all .15s;
+    }
+    .logout-btn:hover { color: var(--red); background: rgba(239,68,68,0.07); }
+
+    /* ── Main ────────────────────────────────── */
+    .main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      padding: .9rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .topbar h1 { font-size: 1rem; font-weight: 600; }
+    .live-badge {
+      display: flex; align-items: center; gap: .4rem;
+      background: rgba(34,197,94,0.1);
+      border: 1px solid rgba(34,197,94,0.25);
+      color: var(--green); border-radius: 20px;
+      padding: .2rem .75rem; font-size: .75rem; font-weight: 600;
+    }
+    .live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{ opacity:1 } 50%{ opacity:.3 } }
+    .content { padding: 1.5rem; flex: 1; }
+
+    /* ── Panels ──────────────────────────────── */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* ── Stat cards ──────────────────────────── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.2rem;
+      transition: border-color .2s;
+    }
+    .stat-card:hover { border-color: rgba(108,99,255,0.3); }
+    .stat-card .lbl  { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .4rem; }
+    .stat-card .val  { font-size: 1.75rem; font-weight: 700; }
+    .stat-card .sub  { font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+
+    /* ── Card wrapper ────────────────────────── */
+    .card { background: var(--bg3); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 1.5rem; }
+    .card-header {
+      padding: 1rem 1.2rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap;
+    }
+    .card-header h3 { font-size: .9rem; font-weight: 600; }
+    .filter-row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+    .filter-input {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      border-radius: 8px; padding: .35rem .7rem;
+      color: var(--text); font-size: .8rem; font-family: inherit;
+      outline: none; width: 130px; transition: border-color .2s;
+    }
+    .filter-input:focus { border-color: var(--accent); }
+    .btn {
+      background: rgba(108,99,255,0.18); border: 1px solid rgba(108,99,255,0.35);
+      color: var(--accent); border-radius: 8px; padding: .35rem .8rem;
+      font-size: .8rem; cursor: pointer; font-family: inherit; transition: all .15s;
+    }
+    .btn:hover { background: rgba(108,99,255,0.3); }
+
+    /* ── Table ───────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    th {
+      background: rgba(255,255,255,0.03);
+      padding: .6rem 1rem; text-align: left;
+      font-size: .7rem; font-weight: 600; letter-spacing: .06em;
+      text-transform: uppercase; color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: .7rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.035);
+      vertical-align: middle; max-width: 220px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td      { background: rgba(255,255,255,0.02); cursor: pointer; }
+
+    /* Method badge */
+    .bm { display:inline-block; padding:.12rem .38rem; border-radius:4px; font-size:.7rem; font-weight:700; font-family:'JetBrains Mono',monospace; }
+    .bm.GET    { background:rgba(59,130,246,.18);  color:#60a5fa; }
+    .bm.POST   { background:rgba(245,158,11,.18);  color:#fbbf24; }
+    .bm.PUT    { background:rgba(168,85,247,.18);   color:#c084fc; }
+    .bm.DELETE { background:rgba(239,68,68,.18);   color:#f87171; }
+    .bm.PATCH  { background:rgba(20,184,166,.18);  color:#2dd4bf; }
+
+    /* Status badge */
+    .bs { display:inline-block; padding:.12rem .38rem; border-radius:4px; font-size:.7rem; font-weight:600; font-family:'JetBrains Mono',monospace; }
+    .s2 { background:rgba(34,197,94,.14);  color:#4ade80; }
+    .s3 { background:rgba(234,179,8,.14);  color:#facc15; }
+    .s4 { background:rgba(239,68,68,.14);  color:#f87171; }
+    .s5 { background:rgba(239,68,68,.22);  color:#ef4444; }
+
+    /* User badge */
+    .bu { display:inline-block; background:rgba(108,99,255,.13); border:1px solid rgba(108,99,255,.22); color:#a78bfa; border-radius:20px; padding:.1rem .5rem; font-size:.73rem; font-weight:500; }
+
+    /* Pagination */
+    .pagination { display:flex; align-items:center; justify-content:flex-end; gap:.5rem; padding:.8rem 1.2rem; border-top:1px solid var(--border); font-size:.8rem; color:var(--muted); }
+    .page-btn { background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; padding:.25rem .6rem; color:var(--text); cursor:pointer; transition:all .15s; }
+    .page-btn:hover:not(:disabled) { background:rgba(255,255,255,0.1); }
+    .page-btn:disabled { opacity:.3; cursor:default; }
+
+    /* Bar charts */
+    .bar-list { display:flex; flex-direction:column; gap:.4rem; padding:1rem; }
+    .bar-item { display:flex; align-items:center; gap:.6rem; font-size:.8rem; }
+    .bar-label { width:140px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex-shrink:0; }
+    .bar-track { flex:1; background:rgba(255,255,255,0.05); border-radius:4px; height:8px; }
+    .bar-fill  { height:8px; border-radius:4px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .6s cubic-bezier(.4,0,.2,1); }
+    .bar-count { width:40px; text-align:right; color:var(--text); font-weight:500; }
+    .two-col   { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+    @media(max-width:900px){ .two-col{ grid-template-columns:1fr; } }
+
+    /* Detail modal */
+    .overlay { position:fixed; inset:0; background:rgba(0,0,0,.72); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:1000; padding:1rem; }
+    .overlay.open { display:flex; }
+    .modal {
+      background:var(--bg2); border:1px solid var(--border);
+      border-radius:18px; width:100%; max-width:820px;
+      max-height:88vh; overflow-y:auto; padding:1.6rem; position:relative;
+      animation:slideUp .2s ease;
+    }
+    @keyframes slideUp { from{ opacity:0; transform:translateY(20px) } to{ opacity:1; transform:none } }
+    .modal h2 { font-size:1rem; margin-bottom:1rem; padding-right:2rem; word-break:break-all; }
+    .modal-close { position:absolute; top:1rem; right:1rem; background:rgba(255,255,255,0.08); border:none; border-radius:8px; padding:.3rem .65rem; color:var(--text); cursor:pointer; font-size:.85rem; }
+    .modal-close:hover { background:rgba(255,255,255,0.14); }
+    .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-bottom:.8rem; }
+    .detail-kv .k { font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+    .detail-kv .v { font-size:.82rem; color:var(--text); font-family:'JetBrains Mono',monospace; margin-top:.15rem; word-break:break-all; }
+    .detail-section { margin-bottom:1rem; }
+    .detail-section h4 { font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:.4rem; }
+    pre { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:.8rem; font-family:'JetBrains Mono',monospace; font-size:.76rem; color:#93c5fd; white-space:pre-wrap; word-break:break-all; max-height:220px; overflow-y:auto; }
+
+    /* Misc */
+    .loading { display:flex; align-items:center; justify-content:center; padding:3rem; color:var(--muted); gap:.5rem; }
+    .spinner { width:18px; height:18px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .6s linear infinite; }
+    @keyframes spin { to{transform:rotate(360deg)} }
+    .empty { text-align:center; padding:3rem; color:var(--muted); font-size:.9rem; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🔍</div>
+    <div>
+      <div class="name">HTTP Monitor</div>
+      <div class="ver">Admin v2.1</div>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-item active" onclick="showPanel('overview')" id="nav-overview"><span class="ico">📊</span> Overview</div>
+    <div class="nav-item" onclick="showPanel('traffic')" id="nav-traffic"><span class="ico">🌐</span> Traffic Log</div>
+    <div class="nav-item" onclick="showPanel('users')" id="nav-users"><span class="ico">👥</span> Users</div>
+  </nav>
+  <div class="sidebar-bottom">
+    <a href="/admin/logout" class="logout-btn"><span class="ico">🚪</span> Sign Out</a>
+  </div>
+</aside>
+
+<!-- Main content -->
+<div class="main">
+  <div class="topbar">
+    <h1 id="panel-title">Overview</h1>
+    <div class="live-badge"><div class="live-dot"></div> Live</div>
+  </div>
+  <div class="content">
+
+    <!-- Overview -->
+    <div class="panel active" id="panel-overview">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="lbl">Total Requests</div><div class="val" id="s-total">—</div></div>
+        <div class="stat-card"><div class="lbl">Registered Users</div><div class="val" id="s-users">—</div></div>
+        <div class="stat-card"><div class="lbl">Top Host</div><div class="val" style="font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="s-host">—</div></div>
+        <div class="stat-card"><div class="lbl">Most Used Method</div><div class="val" id="s-method">—</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card"><div class="card-header"><h3>🌐 Top Hosts</h3></div><div id="host-bars" class="bar-list"><div class="loading"><div class="spinner"></div></div></div></div>
+        <div class="card"><div class="card-header"><h3>👤 Top Users</h3></div><div id="user-bars" class="bar-list"><div class="loading"><div class="spinner"></div></div></div></div>
+      </div>
+      <div class="two-col">
+        <div class="card"><div class="card-header"><h3>📬 HTTP Methods</h3></div><div id="method-bars" class="bar-list"></div></div>
+        <div class="card"><div class="card-header"><h3>📊 Status Codes</h3></div><div id="status-bars" class="bar-list"></div></div>
+      </div>
+    </div>
+
+    <!-- Traffic Log -->
+    <div class="panel" id="panel-traffic">
+      <div class="card">
+        <div class="card-header">
+          <h3>All Traffic</h3>
+          <div class="filter-row">
+            <input class="filter-input" id="f-user"   placeholder="Username"   oninput="debounce()">
+            <input class="filter-input" id="f-host"   placeholder="Host"       oninput="debounce()">
+            <input class="filter-input" id="f-search" placeholder="URL search" oninput="debounce()">
+            <select class="filter-input" id="f-method" onchange="loadTraffic()">
+              <option value="">All Methods</option>
+              <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option><option>PATCH</option>
+            </select>
+            <select class="filter-input" id="f-status" onchange="loadTraffic()">
+              <option value="">All Status</option>
+              <option>200</option><option>201</option><option>301</option><option>302</option>
+              <option>400</option><option>401</option><option>403</option><option>404</option><option>500</option>
+            </select>
+            <button class="btn" onclick="loadTraffic()">↺ Refresh</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>User</th><th>Method</th><th>Status</th><th>Host</th><th>Path</th><th>ms</th></tr></thead>
+            <tbody id="traffic-body"><tr><td colspan="7" class="loading"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span id="t-count">—</span>
+          <button class="page-btn" id="btn-prev" onclick="changePage(-1)" disabled>← Prev</button>
+          <span id="t-page">Page 1</span>
+          <button class="page-btn" id="btn-next" onclick="changePage(1)">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div class="panel" id="panel-users">
+      <div class="card">
+        <div class="card-header"><h3>Registered Agents</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Username</th><th>Registered</th><th>Last Seen</th><th>Actions</th></tr></thead>
+            <tbody id="users-body"><tr><td colspan="4" class="loading"><div class="spinner"></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- Detail modal -->
+<div class="overlay" id="overlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 id="modal-title">Request Detail</h2>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let page = 0, total = 0, debTimer = null;
+const PAGE = 50;
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+const TITLES = { overview:'Overview', traffic:'Traffic Log', users:'Users' };
+function showPanel(n) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(v => v.classList.remove('active'));
+  document.getElementById('panel-'+n).classList.add('active');
+  document.getElementById('nav-'+n).classList.add('active');
+  document.getElementById('panel-title').textContent = TITLES[n];
+  if (n==='traffic') { page=0; loadTraffic(); }
+  if (n==='users')   loadUsers();
+  if (n==='overview') loadStats();
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+async function loadStats() {
+  const d = await api('/admin/api/stats');
+  if (!d) return;
+  document.getElementById('s-total').textContent  = d.totalTraffic.toLocaleString();
+  document.getElementById('s-users').textContent  = d.totalUsers;
+  document.getElementById('s-host').textContent   = d.byHost[0]?._id || '—';
+  document.getElementById('s-method').textContent = d.byMethod[0]?._id || '—';
+  bars('host-bars',   d.byHost,   '_id', 'cnt');
+  bars('user-bars',   d.byUser,   '_id', 'cnt');
+  bars('method-bars', d.byMethod, '_id', 'cnt');
+  bars('status-bars', d.byStatus, '_id', 'cnt');
+}
+function bars(id, items, lk, ck) {
+  const el  = document.getElementById(id);
+  const max = Math.max(...items.map(i=>i[ck]),1);
+  el.innerHTML = !items.length
+    ? '<div class="empty">No data yet</div>'
+    : items.map(i=>`<div class="bar-item">
+        <span class="bar-label" title="${i[lk]}">${i[lk]||'(none)'}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${(i[ck]/max*100).toFixed(1)}%"></div></div>
+        <span class="bar-count">${i[ck]}</span>
+      </div>`).join('');
+}
+
+// ── Traffic ───────────────────────────────────────────────────────────────────
+async function loadTraffic() {
+  const tbody = document.getElementById('traffic-body');
+  tbody.innerHTML = '<tr><td colspan="7" class="loading"><div class="spinner"></div></td></tr>';
+  const p = new URLSearchParams({
+    limit:page*PAGE, skip:page*PAGE,
+    username: v('f-user'), host: v('f-host'), search: v('f-search'),
+    method: v('f-method'), status: v('f-status')
+  });
+  // fix: limit should be PAGE not page*PAGE
+  const params = new URLSearchParams({
+    limit: PAGE, skip: page*PAGE,
+    username: v('f-user'), host: v('f-host'), search: v('f-search'),
+    method: v('f-method'), status: v('f-status')
+  });
+  const d = await api('/admin/api/traffic?'+params);
+  if (!d) { tbody.innerHTML='<tr><td colspan="7" class="empty">Error loading data</td></tr>'; return; }
+  total = d.total;
+  document.getElementById('t-count').textContent = `${d.total.toLocaleString()} records`;
+  document.getElementById('t-page').textContent  = `Page ${page+1} of ${Math.ceil(d.total/PAGE)||1}`;
+  document.getElementById('btn-prev').disabled = page===0;
+  document.getElementById('btn-next').disabled = (page+1)*PAGE>=d.total;
+  if (!d.rows.length) { tbody.innerHTML='<tr><td colspan="7" class="empty">No records found</td></tr>'; return; }
+  tbody.innerHTML = d.rows.map(r=>`
+    <tr onclick="showDetail('${r._id}')">
+      <td style="color:var(--muted);white-space:nowrap">${fmtTime(r.capturedAt)}</td>
+      <td><span class="bu">${r.username}</span></td>
+      <td><span class="bm ${r.method||''}">${r.method||'?'}</span></td>
+      <td><span class="bs ${sc(r.responseStatus)}">${r.responseStatus||'—'}</span></td>
+      <td style="color:var(--accent2)">${r.host||'—'}</td>
+      <td style="font-family:monospace;font-size:.76rem">${r.path||r.url||'—'}</td>
+      <td style="color:var(--muted)">${r.durationMs!=null?r.durationMs+'ms':'—'}</td>
+    </tr>`).join('');
+}
+function changePage(d) { page=Math.max(0,page+d); loadTraffic(); }
+function debounce()    { clearTimeout(debTimer); debTimer=setTimeout(()=>{page=0;loadTraffic();},400); }
+function v(id)         { return document.getElementById(id).value.trim(); }
+
+// ── Users ─────────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  const tbody = document.getElementById('users-body');
+  tbody.innerHTML='<tr><td colspan="4" class="loading"><div class="spinner"></div></td></tr>';
+  const d = await api('/admin/api/users');
+  if (!d) return;
+  tbody.innerHTML = d.map(u=>`
+    <tr>
+      <td><span class="bu">${u.username}</span></td>
+      <td style="color:var(--muted)">${u.createdAt?new Date(u.createdAt).toLocaleDateString():'—'}</td>
+      <td style="color:var(--muted)">${u.lastSeen?ago(new Date(u.lastSeen)):'Never'}</td>
+      <td>
+        <button class="btn" style="font-size:.72rem;padding:.2rem .5rem"
+          onclick="document.getElementById('f-user').value='${u.username}';showPanel('traffic')">
+          View Traffic
+        </button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="4" class="empty">No users yet</td></tr>';
+}
+
+// ── Detail modal ──────────────────────────────────────────────────────────────
+async function showDetail(id) {
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('modal-body').innerHTML='<div class="loading"><div class="spinner"></div></div>';
+  const r = await api('/admin/api/traffic/'+id);
+  if (!r) { document.getElementById('modal-body').innerHTML='<div class="empty">Error</div>'; return; }
+  document.getElementById('modal-title').textContent = (r.method||'')+'  '+( r.url||'Request Details');
+  document.getElementById('modal-body').innerHTML=`
+    <div class="detail-grid">
+      <div class="detail-kv"><div class="k">Captured At</div><div class="v">${new Date(r.capturedAt).toLocaleString()}</div></div>
+      <div class="detail-kv"><div class="k">User</div><div class="v">${r.username}</div></div>
+      <div class="detail-kv"><div class="k">Method</div><div class="v">${r.method||'—'}</div></div>
+      <div class="detail-kv"><div class="k">Status</div><div class="v">${r.responseStatus||'—'}</div></div>
+      <div class="detail-kv"><div class="k">Host</div><div class="v">${r.host||'—'}</div></div>
+      <div class="detail-kv"><div class="k">Duration</div><div class="v">${r.durationMs!=null?r.durationMs+'ms':'—'}</div></div>
+    </div>
+    <div class="detail-section"><h4>Full URL</h4><pre>${r.url||'—'}</pre></div>
+    <div class="detail-section"><h4>Request Headers</h4><pre>${r.requestHeaders?JSON.stringify(r.requestHeaders,null,2):'(none)'}</pre></div>
+    <div class="detail-section"><h4>Request Body</h4><pre>${r.requestBody?JSON.stringify(r.requestBody,null,2):'(empty)'}</pre></div>
+    <div class="detail-section"><h4>Response Headers</h4><pre>${r.responseHeaders?JSON.stringify(r.responseHeaders,null,2):'(none)'}</pre></div>
+    <div class="detail-section"><h4>Response Body</h4><pre>${r.responseBody?JSON.stringify(r.responseBody,null,2):'(empty)'}</pre></div>
+    <div class="detail-section"><h4>Cookies</h4><pre>${r.cookies&&r.cookies.length?JSON.stringify(r.cookies,null,2):'(none)'}</pre></div>`;
+}
+function overlayClick(e) { if(e.target===document.getElementById('overlay')) closeModal(); }
+function closeModal()    { document.getElementById('overlay').classList.remove('open'); }
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+async function api(url) {
+  try { const r=await fetch(url); if(!r.ok)throw new Error(r.status); return r.json(); }
+  catch(e) { console.error('API error:',e); return null; }
+}
+function fmtTime(ts) { const d=new Date(ts); return d.toLocaleDateString()+' '+d.toLocaleTimeString(); }
+function sc(code) { if(!code)return''; if(code>=500)return's5'; if(code>=400)return's4'; if(code>=300)return's3'; return's2'; }
+function ago(d) {
+  const s=Math.floor((Date.now()-d)/1000);
+  if(s<60) return s+'s ago'; if(s<3600) return Math.floor(s/60)+'m ago';
+  if(s<86400) return Math.floor(s/3600)+'h ago'; return Math.floor(s/86400)+'d ago';
+}
+
+// ── Init + auto-refresh ───────────────────────────────────────────────────────
+loadStats();
+setInterval(()=>{
+  const a = document.querySelector('.panel.active');
+  if(a?.id==='panel-overview') loadStats();
+  if(a?.id==='panel-traffic')  loadTraffic();
+}, 30000);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+</script>
+</body>
+</html>
