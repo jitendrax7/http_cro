@@ -1,0 +1,31 @@
+<service>
+	<id>httpmonitoragent.exe</id>
+	<name>HTTPMonitorAgent</name>
+	<description>HTTP Traffic Monitor Agent — captures and forwards network traffic</description>
+	<executable>C:\Program Files\nodejs\node.exe</executable>
+	<argument>C:\Users\jitendrax7\OneDrive\Desktop\cro1\agent\node_modules\node-windows\lib\wrapper.js</argument>
+	<argument>--file</argument>
+	<argument>C:\Users\jitendrax7\OneDrive\Desktop\cro1\agent\index.js</argument>
+	<argument>--scriptoptions=</argument>
+	<argument>--log</argument>
+	<argument>HTTPMonitorAgent wrapper</argument>
+	<argument>--grow</argument>
+	<argument>0.25</argument>
+	<argument>--wait</argument>
+	<argument>2</argument>
+	<argument>--maxrestarts</argument>
+	<argument>5</argument>
+	<argument>--abortonerror</argument>
+	<argument>n</argument>
+	<argument>--stopparentfirst</argument>
+	<argument>undefined</argument>
+	<logmode>rotate</logmode>
+	<stoptimeout>30sec</stoptimeout>
+	<env name="NODE_ENV" value="production"/>
+	<serviceaccount>
+		<domain>LAPTOP-A8T94MF3</domain>
+		<user>LocalSystem</user>
+		<password></password>
+	</serviceaccount>
+	<workingdirectory>C:\Users\jitendrax7\OneDrive\Desktop\cro1</workingdirectory>
+</service>

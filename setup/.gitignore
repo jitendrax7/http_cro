@@ -1,0 +1,8 @@
+node_modules/
+*.db
+.env
+*.log
+installer/bundle/
+installer/output/
+dist/
+.DS_Store

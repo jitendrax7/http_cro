@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // Shared proxy target — change this one line for local vs remote
-const API = '';
+const API = 'http://13.60.64.227:4000';
 
 const proxyOpts = {
   target:             API,
